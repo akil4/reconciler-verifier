@@ -1,0 +1,26 @@
+[project]
+name = "reconciler-verifier"
+version = "0.1.0"
+description = "Offline single-core entity reconciliation engine and Brier-calibrated claim verifier."
+requires-python = ">=3.11"
+dependencies = [
+    "rapidfuzz>=3.10",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.8",
+]
+
+[tool.pytest.ini_options]
+addopts = ["--import-mode=importlib"]
+pythonpath = ["reconciler/src", "verifier/src"]
+testpaths = ["reconciler/tests", "verifier/tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

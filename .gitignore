@@ -1,0 +1,21 @@
+# Python caches and environments
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+
+# Downloaded archives and raw datasets
+*.zip
+data/raw/
+
+# Generated evaluation outputs
+matches.csv
+reconciler/matches.csv
+benchmarks/*.csv
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
