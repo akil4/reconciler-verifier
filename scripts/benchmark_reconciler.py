@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import ctypes
+import os
 import sys
 import tempfile
 import time
-import tracemalloc
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "reconciler" / "src"))
@@ -23,13 +24,57 @@ from entity_reconciler.eval import (  # noqa: E402
     summarize_cardinality,
     validate_matches_format,
 )
+from entity_reconciler.matcher import reconcile_naive_fuzzy  # noqa: E402
+
+
+class _ProcessMemoryCounters(ctypes.Structure):
+    _fields_ = [
+        ("cb", ctypes.c_uint32),
+        ("PageFaultCount", ctypes.c_uint32),
+        ("PeakWorkingSetSize", ctypes.c_size_t),
+        ("WorkingSetSize", ctypes.c_size_t),
+        ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+        ("QuotaPagedPoolUsage", ctypes.c_size_t),
+        ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+        ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+        ("PagefileUsage", ctypes.c_size_t),
+        ("PeakPagefileUsage", ctypes.c_size_t),
+    ]
+
+
+def get_peak_rss_mib() -> float:
+    """Return peak process resident memory in MiB without Python tracing overhead."""
+    if os.name == "nt":
+        import ctypes.wintypes as wintypes
+
+        counters = _ProcessMemoryCounters()
+        counters.cb = ctypes.sizeof(_ProcessMemoryCounters)
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+        k32_get_mem = kernel32.K32GetProcessMemoryInfo
+        k32_get_mem.argtypes = [
+            wintypes.HANDLE,
+            ctypes.POINTER(_ProcessMemoryCounters),
+            wintypes.DWORD,
+        ]
+        k32_get_mem.restype = wintypes.BOOL
+        handle = kernel32.GetCurrentProcess()
+        if k32_get_mem(handle, ctypes.byref(counters), counters.cb):
+            return counters.PeakWorkingSetSize / (1024 * 1024)
+        return 0.0
+    import resource
+
+    max_rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    if sys.platform == "darwin":
+        return max_rss / (1024 * 1024)
+    return max_rss / 1024
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Benchmark a reconciler stage.")
     parser.add_argument(
         "--stage",
-        choices=("baseline",),
+        choices=("baseline", "naive-fuzzy"),
         default="baseline",
         help="Reconciler stage to benchmark.",
     )
@@ -46,17 +91,19 @@ def main() -> int:
     key_path = args.data_dir / "sample_key.csv"
     checker_path = args.data_dir / "check_format.py"
 
-    tracemalloc.start()
     t0 = time.perf_counter()
     reg_a = load_register_rows(reg_a_path)
     reg_b = load_register_rows(reg_b_path)
-    pairs = reconcile_exact_baseline(reg_a, reg_b)
+    if args.stage == "baseline":
+        pairs = reconcile_exact_baseline(reg_a, reg_b)
+    else:
+        pairs = reconcile_naive_fuzzy(reg_a, reg_b)
+
     with tempfile.TemporaryDirectory() as tmp_dir:
         out_path = Path(tmp_dir) / "matches.csv"
         write_matches_csv(pairs, out_path)
         elapsed = time.perf_counter() - t0
-        _, peak_bytes = tracemalloc.get_traced_memory()
-        tracemalloc.stop()
+        peak_mib = get_peak_rss_mib()
 
         fmt = validate_matches_format(out_path)
         if not fmt.ok:
@@ -70,10 +117,9 @@ def main() -> int:
     sample_key = load_sample_key(key_path)
     metrics = evaluate_matches(pairs, sample_key)
     card = summarize_cardinality(pairs)
-    peak_mib = peak_bytes / (1024 * 1024)
 
     print(f"Stage: {args.stage}")
-    print(f"Runtime: {elapsed:.3f}s | Peak Python RAM: {peak_mib:.1f} MiB")
+    print(f"Runtime: {elapsed:.3f}s | Peak RSS: {peak_mib:.1f} MiB")
     print(f"TP={metrics.tp:,}  FP={metrics.fp:,}  FN={metrics.fn:,}")
     print(
         f"Precision={metrics.precision:.4f}  Recall={metrics.recall:.4f}  F1={metrics.f1:.4f}"
