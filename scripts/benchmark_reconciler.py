@@ -24,7 +24,10 @@ from entity_reconciler.eval import (  # noqa: E402
     summarize_cardinality,
     validate_matches_format,
 )
-from entity_reconciler.matcher import reconcile_first_word_fuzzy  # noqa: E402
+from entity_reconciler.matcher import (  # noqa: E402
+    reconcile_first_word_fuzzy,
+    reconcile_rare_token_fuzzy,
+)
 
 
 class _ProcessMemoryCounters(ctypes.Structure):
@@ -74,7 +77,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Benchmark a reconciler stage.")
     parser.add_argument(
         "--stage",
-        choices=("baseline", "normalized-first-word"),
+        choices=("baseline", "normalized-first-word", "rare-token-blocking"),
         default="baseline",
         help="Reconciler stage to benchmark.",
     )
@@ -96,8 +99,10 @@ def main() -> int:
     reg_b = load_register_rows(reg_b_path)
     if args.stage == "baseline":
         pairs = reconcile_exact_baseline(reg_a, reg_b)
-    else:
+    elif args.stage == "normalized-first-word":
         pairs = reconcile_first_word_fuzzy(reg_a, reg_b)
+    else:
+        pairs = reconcile_rare_token_fuzzy(reg_a, reg_b)
 
     with tempfile.TemporaryDirectory() as tmp_dir:
         out_path = Path(tmp_dir) / "matches.csv"

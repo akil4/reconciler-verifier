@@ -9,6 +9,7 @@ Metrics are measured on `register_a.csv` and `register_b.csv` with `sample_key.c
 | `baseline` | Commit 4 | 0.451s | 86.4 MiB | 617 | 32 | 1,032 | 0.9507 | 0.3742 | 0.5370 | 12,563 |
 | `naive-fuzzy` | Commit 5 | 172.073s | not captured | 1,334 | 1,348 | 315 | 0.4974 | 0.8090 | 0.6160 | 52,280 |
 | `normalized-first-word` | Commit 6 | 170.373s | 87.3 MiB | 1,497 | 1,279 | 152 | 0.5393 | 0.9078 | 0.6766 | 53,632 |
+| `rare-token-blocking` | Commit 7 | 57.371s | 131.0 MiB | 1,515 | 1,860 | 134 | 0.4489 | 0.9187 | 0.6031 | 66,197 |
 
 ## Observed findings and defects
 
@@ -29,3 +30,10 @@ Metrics are measured on `register_a.csv` and `register_b.csv` with `sample_key.c
 1. Boundary-safe trailing suffix stripping, legal form aliases such as `Kabushiki Kaisha` and `Aktiengesellschaft`, abbreviation expansion, and empty-name fallback raise true positives from 1,334 to 1,497, moving recall to 0.9078 and F1 to 0.6766.
 2. Runtime remains 170.373s because first-word blocking still evaluates 5,772,508 candidate pairs with `difflib.SequenceMatcher`.
 3. Precision stays at 0.5393 with 1,279 false positives because name-only scoring still merges unrelated firms that share a stem across different sectors, jurisdictions, cities, and incorporation years.
+
+### Rare-token blocking progress and next bottlenecks from Commit 7
+
+1. Dropping high-DF modifier stopwords above 3 percent document frequency and indexing squashed token pairs, jurisdiction-paired rare stems below 0.8 percent document frequency, exact normalized names, and multi-word addresses cuts candidate pairs from 5,772,508 down to 1,832,498.
+2. Blocking recall across `sample_key.csv` reaches 1,559 of 1,649 true pairs, or 94.54 percent overall, with 76 of the remaining 90 misses having zero overlapping name tokens and no shared address, or blank names.
+3. End-to-end runtime drops nearly threefold from 170.373s to 57.371s at 131.0 MiB peak RSS, and recall climbs to 0.9187 with 1,515 true positives.
+4. Precision drops to 0.4489 with 1,860 false positives because wider blocking surfaces more cross-jurisdiction distractors while scoring still inspects company name alone. Replacing `difflib` with `rapidfuzz` and scoring `jurisdiction`, `city`, `address_line`, and `incorporated` is the next priority.

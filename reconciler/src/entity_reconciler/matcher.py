@@ -1,4 +1,4 @@
-"""First-word blocking fuzzy matcher using boundary-safe name normalization."""
+"""Fuzzy matchers over normalized company names and multi-key candidate blocks."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from difflib import SequenceMatcher
 from pathlib import Path
 
 from entity_reconciler.baseline import load_register_rows, write_matches_csv
+from entity_reconciler.blocking import BlockingConfig, CandidateBlocker
 from entity_reconciler.normalize import normalize_company_name
 
 
@@ -43,9 +44,38 @@ def reconcile_first_word_fuzzy(
     return matches
 
 
+def reconcile_rare_token_fuzzy(
+    reg_a: Iterable[Mapping[str, str]],
+    reg_b: Iterable[Mapping[str, str]],
+    threshold: float = 0.85,
+    blocking_config: BlockingConfig | None = None,
+) -> set[tuple[str, str]]:
+    """Block with stopword-filtered multi-key index and score with difflib SequenceMatcher."""
+    blocker = CandidateBlocker.build(reg_b, config=blocking_config)
+    norm_b = blocker.norm_b
+    matches: set[tuple[str, str]] = set()
+
+    for row in reg_a:
+        cleaned_a = normalize_company_name(row.get("name", ""))
+        if not cleaned_a:
+            continue
+        aid = row["record_id"].strip()
+        for bid in blocker.candidates_for(row, norm_name=cleaned_a):
+            cleaned_b = norm_b.get(bid, "")
+            if not cleaned_b:
+                continue
+            if cleaned_a == cleaned_b:
+                matches.add((aid, bid))
+                continue
+            ratio = SequenceMatcher(None, cleaned_a, cleaned_b).ratio()
+            if ratio >= threshold:
+                matches.add((aid, bid))
+    return matches
+
+
 def main(argv: list[str] | None = None) -> int:
-    """CLI entrypoint for first-word fuzzy matching."""
-    parser = argparse.ArgumentParser(description="Run first-word fuzzy reconciler.")
+    """CLI entrypoint for rare-token fuzzy matching."""
+    parser = argparse.ArgumentParser(description="Run rare-token fuzzy reconciler.")
     parser.add_argument("register_a", type=Path, help="Path to register_a.csv")
     parser.add_argument("register_b", type=Path, help="Path to register_b.csv")
     parser.add_argument("matches_out", type=Path, help="Output matches.csv path")
@@ -54,7 +84,7 @@ def main(argv: list[str] | None = None) -> int:
 
     reg_a = load_register_rows(args.register_a)
     reg_b = load_register_rows(args.register_b)
-    pairs = reconcile_first_word_fuzzy(reg_a, reg_b, threshold=args.threshold)
+    pairs = reconcile_rare_token_fuzzy(reg_a, reg_b, threshold=args.threshold)
     write_matches_csv(pairs, args.matches_out)
     return 0
 
