@@ -39,23 +39,27 @@ class BlockingConfig:
 
 
 class CandidateBlocker:
-    """Inverted index over rare tokens, squashed token pairs, exact names, and addresses."""
+    """Integer-indexed inverted index over rare tokens, token pairs, names, and addresses."""
 
     def __init__(
         self,
-        index: dict[tuple[str, ...], list[str]],
+        index: dict[tuple[str, ...], list[int]],
         doc_freq: Counter[str],
         stopwords: frozenset[str],
         max_single_df: int,
         config: BlockingConfig,
-        norm_b: dict[str, str],
+        b_ids: list[str],
+        b_norm_names: list[str],
+        b_rows: list[Mapping[str, str]],
     ) -> None:
         self._index = index
         self.doc_freq = doc_freq
         self.stopwords = stopwords
         self._max_single_df = max_single_df
         self.config = config
-        self.norm_b = norm_b
+        self.b_ids = b_ids
+        self.b_norm_names = b_norm_names
+        self.b_rows = b_rows
 
     @classmethod
     def build(
@@ -67,27 +71,29 @@ class CandidateBlocker:
         cfg = config or BlockingConfig()
         rows_b = list(reg_b)
         doc_freq: Counter[str] = Counter()
-        parsed: list[tuple[str, str, list[str], str, str]] = []
-        norm_b: dict[str, str] = {}
+        b_ids: list[str] = []
+        b_norm_names: list[str] = []
+        parsed: list[tuple[int, str, list[str], str, str]] = []
 
-        for row in rows_b:
+        for idx, row in enumerate(rows_b):
             bid = row["record_id"].strip()
             norm_name = normalize_company_name(row.get("name", ""))
-            norm_b[bid] = norm_name
+            b_ids.append(bid)
+            b_norm_names.append(norm_name)
             tokens = norm_name.split() if norm_name else []
             if tokens:
                 doc_freq.update(set(tokens))
             jur = row.get("jurisdiction", "").strip().lower()
             addr_key = normalize_address_key(row.get("address_line", ""))
-            parsed.append((bid, norm_name, tokens, jur, addr_key))
+            parsed.append((idx, norm_name, tokens, jur, addr_key))
 
         n_rows = len(rows_b)
         max_pair_df = max(cfg.min_stopword_df, int(cfg.stopword_ratio * n_rows))
         max_single_df = max(cfg.min_single_df, int(cfg.single_token_ratio * n_rows))
         stopwords = frozenset(tok for tok, cnt in doc_freq.items() if cnt > max_pair_df)
 
-        index: dict[tuple[str, ...], list[str]] = defaultdict(list)
-        for bid, norm_name, tokens, jur, addr_key in parsed:
+        index: dict[tuple[str, ...], list[int]] = defaultdict(list)
+        for idx, norm_name, tokens, jur, addr_key in parsed:
             if tokens:
                 uniq = list(dict.fromkeys(tokens))
                 kept = [tok for tok in uniq if tok not in stopwords] or uniq
@@ -95,15 +101,15 @@ class CandidateBlocker:
                     p1 = squash_repeats(t1)[: cfg.prefix_len]
                     p2 = squash_repeats(t2)[: cfg.prefix_len]
                     low, high = (p1, p2) if p1 <= p2 else (p2, p1)
-                    index[("p2", low, high)].append(bid)
+                    index[("p2", low, high)].append(idx)
                 for tok in kept:
                     if doc_freq.get(tok, 0) <= max_single_df:
                         squashed = squash_repeats(tok)
-                        index[("tj", squashed, jur)].append(bid)
-                        index[("tall", squashed)].append(bid)
-                index[("exact", norm_name)].append(bid)
+                        index[("tj", squashed, jur)].append(idx)
+                        index[("tall", squashed)].append(idx)
+                index[("exact", norm_name)].append(idx)
             if addr_key:
-                index[("addr", addr_key)].append(bid)
+                index[("addr", addr_key)].append(idx)
 
         return cls(
             index=dict(index),
@@ -111,7 +117,9 @@ class CandidateBlocker:
             stopwords=stopwords,
             max_single_df=max_single_df,
             config=cfg,
-            norm_b=norm_b,
+            b_ids=b_ids,
+            b_norm_names=b_norm_names,
+            b_rows=rows_b,
         )
 
     def query_keys_for(
@@ -150,10 +158,14 @@ class CandidateBlocker:
             keys.append(("addr", addr_key))
         return keys
 
-    def candidates_for(self, row: Mapping[str, str], norm_name: str | None = None) -> set[str]:
-        """Return candidate register B IDs for one register A row, capping oversized buckets."""
+    def candidate_indices_for(
+        self,
+        row: Mapping[str, str],
+        norm_name: str | None = None,
+    ) -> set[int]:
+        """Return candidate register B row indices for one register A row."""
         max_bucket = self.config.max_bucket_size
-        cands: set[str] = set()
+        cands: set[int] = set()
         for key in self.query_keys_for(row, norm_name=norm_name):
             bucket = self._index.get(key)
             if not bucket:
@@ -161,3 +173,8 @@ class CandidateBlocker:
             if key[0] == "exact" or len(bucket) <= max_bucket:
                 cands.update(bucket)
         return cands
+
+    def candidates_for(self, row: Mapping[str, str], norm_name: str | None = None) -> set[str]:
+        """Return candidate register B record IDs for one register A row."""
+        b_ids = self.b_ids
+        return {b_ids[idx] for idx in self.candidate_indices_for(row, norm_name=norm_name)}

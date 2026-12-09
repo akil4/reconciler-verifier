@@ -10,6 +10,7 @@ Metrics are measured on `register_a.csv` and `register_b.csv` with `sample_key.c
 | `naive-fuzzy` | Commit 5 | 172.073s | not captured | 1,334 | 1,348 | 315 | 0.4974 | 0.8090 | 0.6160 | 52,280 |
 | `normalized-first-word` | Commit 6 | 170.373s | 87.3 MiB | 1,497 | 1,279 | 152 | 0.5393 | 0.9078 | 0.6766 | 53,632 |
 | `rare-token-blocking` | Commit 7 | 57.371s | 131.0 MiB | 1,515 | 1,860 | 134 | 0.4489 | 0.9187 | 0.6031 | 66,197 |
+| `rapidfuzz` single-core | Commit 8 | 4.137s | 133.8 MiB | 1,515 | 1,867 | 134 | 0.4480 | 0.9187 | 0.6023 | 66,455 |
 
 ## Observed findings and defects
 
@@ -36,4 +37,9 @@ Metrics are measured on `register_a.csv` and `register_b.csv` with `sample_key.c
 1. Dropping high-DF modifier stopwords above 3 percent document frequency and indexing squashed token pairs, jurisdiction-paired rare stems below 0.8 percent document frequency, exact normalized names, and multi-word addresses cuts candidate pairs from 5,772,508 down to 1,832,498.
 2. Blocking recall across `sample_key.csv` reaches 1,559 of 1,649 true pairs, or 94.54 percent overall, with 76 of the remaining 90 misses having zero overlapping name tokens and no shared address, or blank names.
 3. End-to-end runtime drops nearly threefold from 170.373s to 57.371s at 131.0 MiB peak RSS, and recall climbs to 0.9187 with 1,515 true positives.
-4. Precision drops to 0.4489 with 1,860 false positives because wider blocking surfaces more cross-jurisdiction distractors while scoring still inspects company name alone. Replacing `difflib` with `rapidfuzz` and scoring `jurisdiction`, `city`, `address_line`, and `incorporated` is the next priority.
+4. Precision drops to 0.4489 with 1,860 false positives because wider blocking surfaces more cross-jurisdiction distractors while scoring still inspects company name alone.
+
+### Single-core rapidfuzz speedup from Commit 8
+
+1. Storing integer row indices inside `CandidateBlocker` and replacing `difflib.SequenceMatcher` with `rapidfuzz.fuzz.ratio` using `score_cutoff` cuts single-core runtime pinned to CPU 0 from 57.371s down to 4.137s at 133.8 MiB peak RSS.
+2. Recall remains 0.9187 with 1,515 true positives, leaving an 85-second runtime cushion for multi-field scoring and conflict filtering over `jurisdiction`, `city`, `address_line`, and `incorporated`.

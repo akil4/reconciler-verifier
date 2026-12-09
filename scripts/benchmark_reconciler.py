@@ -26,6 +26,7 @@ from entity_reconciler.eval import (  # noqa: E402
 )
 from entity_reconciler.matcher import (  # noqa: E402
     reconcile_first_word_fuzzy,
+    reconcile_rapidfuzz,
     reconcile_rare_token_fuzzy,
 )
 
@@ -43,6 +44,23 @@ class _ProcessMemoryCounters(ctypes.Structure):
         ("PagefileUsage", ctypes.c_size_t),
         ("PeakPagefileUsage", ctypes.c_size_t),
     ]
+
+
+def pin_to_single_core() -> bool:
+    """Pin the current process to CPU core 0 on Windows or POSIX systems."""
+    if os.name == "nt":
+        import ctypes.wintypes as wintypes
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+        kernel32.SetProcessAffinityMask.argtypes = [wintypes.HANDLE, ctypes.c_size_t]
+        kernel32.SetProcessAffinityMask.restype = wintypes.BOOL
+        handle = kernel32.GetCurrentProcess()
+        return bool(kernel32.SetProcessAffinityMask(handle, 1))
+    if hasattr(os, "sched_setaffinity"):
+        os.sched_setaffinity(0, {0})
+        return True
+    return False
 
 
 def get_peak_rss_mib() -> float:
@@ -77,9 +95,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Benchmark a reconciler stage.")
     parser.add_argument(
         "--stage",
-        choices=("baseline", "normalized-first-word", "rare-token-blocking"),
+        choices=("baseline", "normalized-first-word", "rare-token-blocking", "rapidfuzz"),
         default="baseline",
         help="Reconciler stage to benchmark.",
+    )
+    parser.add_argument(
+        "--single-core",
+        action="store_true",
+        help="Pin process CPU affinity to core 0 during the benchmark.",
     )
     parser.add_argument(
         "--data-dir",
@@ -88,6 +111,10 @@ def main() -> int:
         help="Directory holding register_a.csv, register_b.csv, sample_key.csv, check_format.py.",
     )
     args = parser.parse_args()
+
+    pinned = False
+    if args.single_core:
+        pinned = pin_to_single_core()
 
     reg_a_path = args.data_dir / "register_a.csv"
     reg_b_path = args.data_dir / "register_b.csv"
@@ -101,8 +128,10 @@ def main() -> int:
         pairs = reconcile_exact_baseline(reg_a, reg_b)
     elif args.stage == "normalized-first-word":
         pairs = reconcile_first_word_fuzzy(reg_a, reg_b)
-    else:
+    elif args.stage == "rare-token-blocking":
         pairs = reconcile_rare_token_fuzzy(reg_a, reg_b)
+    else:
+        pairs = reconcile_rapidfuzz(reg_a, reg_b)
 
     with tempfile.TemporaryDirectory() as tmp_dir:
         out_path = Path(tmp_dir) / "matches.csv"
@@ -123,7 +152,8 @@ def main() -> int:
     metrics = evaluate_matches(pairs, sample_key)
     card = summarize_cardinality(pairs)
 
-    print(f"Stage: {args.stage}")
+    core_note = "single-core pinned" if pinned else "unpinned"
+    print(f"Stage: {args.stage} ({core_note})")
     print(f"Runtime: {elapsed:.3f}s | Peak RSS: {peak_mib:.1f} MiB")
     print(f"TP={metrics.tp:,}  FP={metrics.fp:,}  FN={metrics.fn:,}")
     print(
