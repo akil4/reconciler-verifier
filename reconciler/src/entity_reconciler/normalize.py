@@ -51,7 +51,7 @@ LEGAL_TAIL_TOKENS = frozenset(
 )
 
 
-def _fold_ascii(text: str) -> str:
+def fold_ascii(text: str) -> str:
     """Fold Unicode characters into plain ASCII equivalents."""
     decomposed = unicodedata.normalize("NFKD", text)
     return decomposed.encode("ascii", "ignore").decode("ascii")
@@ -63,7 +63,7 @@ def normalize_company_name(name: str) -> str:
     if stripped.lower() in PLACEHOLDER_VALUES:
         return ""
 
-    text = _fold_ascii(stripped).lower()
+    text = fold_ascii(stripped).lower()
     text = text.replace("&", " and ")
     text = re.sub(r"\bo\s*/\s*s\b", " overseas ", text)
     text = re.sub(r"(?<=[a-z]{2})\.(?=[a-z])", " ", text)

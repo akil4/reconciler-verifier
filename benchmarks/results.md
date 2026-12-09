@@ -11,6 +11,7 @@ Metrics are measured on `register_a.csv` and `register_b.csv` with `sample_key.c
 | `normalized-first-word` | Commit 6 | 170.373s | 87.3 MiB | 1,497 | 1,279 | 152 | 0.5393 | 0.9078 | 0.6766 | 53,632 |
 | `rare-token-blocking` | Commit 7 | 57.371s | 131.0 MiB | 1,515 | 1,860 | 134 | 0.4489 | 0.9187 | 0.6031 | 66,197 |
 | `rapidfuzz` single-core | Commit 8 | 4.137s | 133.8 MiB | 1,515 | 1,867 | 134 | 0.4480 | 0.9187 | 0.6023 | 66,455 |
+| `multifield` single-core | Commit 9 | 17.375s | 143.4 MiB | 1,540 | 753 | 109 | 0.6716 | 0.9339 | 0.7813 | 44,874 |
 
 ## Observed findings and defects
 
@@ -43,3 +44,9 @@ Metrics are measured on `register_a.csv` and `register_b.csv` with `sample_key.c
 
 1. Storing integer row indices inside `CandidateBlocker` and replacing `difflib.SequenceMatcher` with `rapidfuzz.fuzz.ratio` using `score_cutoff` cuts single-core runtime pinned to CPU 0 from 57.371s down to 4.137s at 133.8 MiB peak RSS.
 2. Recall remains 0.9187 with 1,515 true positives, leaving an 85-second runtime cushion for multi-field scoring and conflict filtering over `jurisdiction`, `city`, `address_line`, and `incorporated`.
+
+### Multi-column scoring progress and remaining false positives from Commit 9
+
+1. Adding multi-format incorporation date parsing, ambiguous slash-date matching, three-letter and comma-prefixed city handling, address token overlap, and jurisdiction penalties cuts false positives from 1,867 down to 753 while increasing true positives to 1,540.
+2. F1 rises from 0.6023 to 0.7813, with Precision 0.6716 and Recall 0.9339 in 17.375s on a single pinned CPU core at 143.4 MiB peak RSS.
+3. A remaining 753 false positives stem from sibling or same-suffix firms inside the same country that differ only on a short stem prefix or missing metadata, motivating stem-level conflict filtering and address-number checks in Commit 10.

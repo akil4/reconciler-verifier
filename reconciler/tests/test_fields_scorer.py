@@ -1,0 +1,124 @@
+from __future__ import annotations
+
+import pytest
+from entity_reconciler.fields import (
+    cities_match,
+    compare_incorporated,
+    normalize_address,
+    normalize_city,
+    parse_incorporated,
+)
+from entity_reconciler.scorer import reconcile_multifield, score_candidate_pair
+
+
+@pytest.mark.parametrize(
+    ("raw_a", "raw_b", "expected"),
+    [
+        ("1999-06-21", "21 Jun 1999", "exact"),
+        ("08/06/1986", "06/08/1986", "exact"),
+        ("1986-06-08", "08/06/1986", "exact"),
+        ("05/18/2016", "2016-05-18", "exact"),
+        ("20/03/1960", "20 Mar 1960", "exact"),
+        ("1959", "1959-06-24", "year"),
+        ("2016", "05/18/2016", "year"),
+        ("1959-06-24", "1959-08-01", "mismatch"),
+        ("1956", "1965", "mismatch"),
+        ("-", "1999-06-21", "missing"),
+        ("N/A", "", "missing"),
+    ],
+)
+def test_compare_incorporated_handles_multi_formats_and_ambiguous_slash_dates(
+    raw_a: str,
+    raw_b: str,
+    expected: str,
+) -> None:
+    assert compare_incorporated(parse_incorporated(raw_a), parse_incorporated(raw_b)) == expected
+
+
+@pytest.mark.parametrize(
+    ("city_a", "city_b", "expected"),
+    [
+        ("Jaipur", "jaipur", True),
+        ("Singapore", "SIN", True),
+        ("ABU", "Abu Dhabi", True),
+        ("170 Export Promotion Zone, Singapore", "SIN", True),
+        ("234 Tower, New York", "New York", True),
+        ("Edinburgh", "Lille", False),
+        ("New York", "New Delhi", False),
+        ("", "Paris", None),
+        ("-", "Paris", None),
+    ],
+)
+def test_cities_match_handles_abbreviations_and_address_prefixes(
+    city_a: str,
+    city_b: str,
+    expected: bool | None,
+) -> None:
+    assert cities_match(normalize_city(city_a), normalize_city(city_b)) is expected
+
+
+def test_normalize_address_strips_punctuation_and_folds_ascii() -> None:
+    assert normalize_address("266 Works, Manchester") == "266 works manchester"
+    assert normalize_address("100 Phase II, München") == "100 phase ii munchen"
+    assert normalize_address("N/A") == ""
+
+
+def test_score_candidate_pair_and_reconcile_multifield_reject_cross_jurisdiction_fakes() -> None:
+    reg_a = [
+        {
+            "record_id": "A000001",
+            "name": "ORVUNA INTERNATIONAL CABLES KK",
+            "jurisdiction": "JP",
+            "city": "Fukuoka",
+            "address_line": "",
+            "incorporated": "08/06/1986",
+        },
+        {
+            "record_id": "A000002",
+            "name": "Mahenust  and Sons Infrastructure Private Limited",
+            "jurisdiction": "IN",
+            "city": "Jaipur",
+            "address_line": "",
+            "incorporated": "21 Jun 1956",
+        },
+        {
+            "record_id": "A000003",
+            "name": "Gautavi Capital Inc",
+            "jurisdiction": "US",
+            "city": "Chicago",
+            "address_line": "365 Chambers, Chicago",
+            "incorporated": "24/06/1958",
+        },
+    ]
+    reg_b = [
+        {
+            "record_id": "B000010",
+            "name": "ORVUNA INTL. CABLES KK",
+            "jurisdiction": "",
+            "city": "Fukuoka",
+            "address_line": "393 Compound, Fukuoka",
+            "incorporated": "06/08/1986",
+        },
+        {
+            "record_id": "B000011",
+            "name": "Mahenind and Sons Infrastructure Pte Ltd",
+            "jurisdiction": "SG",
+            "city": "Singapore",
+            "address_line": "366 Works, Singapore",
+            "incorporated": "11/17/1965",
+        },
+        {
+            "record_id": "B000012",
+            "name": "Gautavi Capital Inc",
+            "jurisdiction": "BR",
+            "city": "",
+            "address_line": "88 Tower, Sao Paulo",
+            "incorporated": "2019-03-28",
+        },
+    ]
+
+    assert score_candidate_pair(reg_a[0], reg_b[0]) > score_candidate_pair(reg_a[1], reg_b[1])
+    pairs = reconcile_multifield(reg_a, reg_b)
+    assert ("A000001", "B000010") in pairs
+    assert ("A000002", "B000011") not in pairs
+    assert ("A000003", "B000012") not in pairs
