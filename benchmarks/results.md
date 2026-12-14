@@ -13,6 +13,7 @@ Metrics are measured on `register_a.csv` and `register_b.csv` with `sample_key.c
 | `rapidfuzz` single-core | Commit 8 | 4.137s | 133.8 MiB | 1,515 | 1,867 | 134 | 0.4480 | 0.9187 | 0.6023 | 66,455 |
 | `multifield` initial single-core | Commit 9 | 17.375s | 143.4 MiB | 1,540 | 753 | 109 | 0.6716 | 0.9339 | 0.7813 | 44,874 |
 | `multifield` sibling-filtered single-core | Commit 10 | 18.070s | 167.4 MiB | 1,541 | 76 | 108 | 0.9530 | 0.9345 | 0.9437 | 31,911 |
+| `multifield` calibrated single-core | Commit 11 | 19.471s | 167.5 MiB | 1,534 | 24 | 115 | 0.9846 | 0.9303 | 0.9567 | 30,709 |
 
 ## Observed findings and defects
 
@@ -56,4 +57,9 @@ Metrics are measured on `register_a.csv` and `register_b.csv` with `sample_key.c
 
 1. Rejecting out-of-range years in `parse_incorporated`, scaling down positive `jurisdiction` and `city` boosts, penalizing disjoint street numbers in `address_line`, rescuing space-collapsed and prefix-truncated variants, and penalizing low minimum-token alignment cuts false positives nearly tenfold from 753 down to 76.
 2. Precision rises from 0.6716 to 0.9530 and Recall reaches 0.9345 with 1,541 true positives, bringing F1 to 0.9437 across 31,911 total predicted pairs in 18.070s on CPU core 0 at 167.4 MiB peak RSS.
-3. A tail of high-cardinality A matches up to 9 candidates and the remaining 76 false positives remain to be examined under cross-validation in Commit 11.
+
+### Out-of-fold calibration and generalization check from Commit 11
+
+1. Running 5-fold cross-validation over the 2,500 A records in `sample_key.csv` identified a smooth F1 plateau from threshold `0.92` through `0.95`, with peak out-of-fold mean F1 `0.9565`, fold standard deviation `0.0063`, mean Precision `0.9848`, and mean Recall `0.9300` at threshold `0.94`.
+2. Raising threshold from `0.85` to `0.94` eliminates the high-cardinality tail above 3 matches per A record caused by ambiguous short truncation prefixes, yielding `30,709` total predictions with cardinality `{1: 27727, 2: 1431, 3: 40}`, closely matching the `1` to `3` match distribution of `sample_key.csv`.
+3. Matched A rates stay aligned between the 2,500 sampled records at `59.04` percent and the 47,500 unsampled records at `58.36` percent, and full-register evaluation achieves Precision `0.9846`, Recall `0.9303`, and F1 `0.9567` in `19.471s` on CPU core 0.

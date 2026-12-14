@@ -1,0 +1,6 @@
+{
+  "expected_precision": 0.9848,
+  "expected_recall": 0.93,
+  "expected_f1": 0.9565,
+  "how_you_measured": "Measured with 5-fold cross-validation over the 2,500 register A records in sample_key.csv covering 1,649 ground-truth pairs including zero-match and multi-match entries up to cardinality 3. Selecting threshold 0.94 from the cross-validation plateau gives out-of-fold mean precision 0.9848, recall 0.9300, and F1 0.9565 with fold standard deviation 0.0063, while matched A rates stay consistent at 59.04 percent on sampled rows and 58.36 percent on the remaining 47,500 rows. Because sample_key.csv shares the same register snapshot and leaves 47,500 rows unlabeled, held-out registers with different abbreviation or noise rates could lower real recall."
+}

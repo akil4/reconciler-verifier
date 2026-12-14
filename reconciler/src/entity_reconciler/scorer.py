@@ -47,7 +47,7 @@ class PreparedRecord:
 class ScoringWeights:
     """Weights, conflict penalties, and threshold for multi-column company matching."""
 
-    threshold: float = 0.85
+    threshold: float = 0.94
     jur_match: float = 0.04
     jur_mismatch: float = -0.40
     city_match: float = 0.03
@@ -222,7 +222,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("register_a", type=Path, help="Path to register_a.csv")
     parser.add_argument("register_b", type=Path, help="Path to register_b.csv")
     parser.add_argument("matches_out", type=Path, help="Output matches.csv path")
-    parser.add_argument("--threshold", type=float, default=0.85, help="Score threshold")
+    parser.add_argument("--threshold", type=float, default=0.94, help="Score threshold")
     args = parser.parse_args(argv)
 
     reg_a = load_register_rows(args.register_a)
