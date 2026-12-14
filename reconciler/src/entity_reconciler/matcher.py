@@ -8,8 +8,7 @@ from collections.abc import Iterable, Mapping
 from difflib import SequenceMatcher
 from pathlib import Path
 
-from rapidfuzz import fuzz
-
+from entity_reconciler._fuzz import fuzz
 from entity_reconciler.baseline import load_register_rows, write_matches_csv
 from entity_reconciler.blocking import BlockingConfig, CandidateBlocker
 from entity_reconciler.normalize import normalize_company_name

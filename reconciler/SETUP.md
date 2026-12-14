@@ -4,19 +4,18 @@ The Problem A reconciler runs offline on Linux with Python 3.11 or newer and no 
 
 ## Prerequisites
 
-* Linux `x86_64` with Python 3.11, 3.12, or 3.13
-* Bundled `rapidfuzz` wheels inside `reconciler/wheels/`
+* Linux `x86_64` with Python 3.11, 3.12, or 3.13 for native `rapidfuzz` wheels
+* Pure-Python fallback included automatically if no native wheel matches the host Python or architecture
 
 ## Run with one command
 
-From the `reconciler/` directory, invoke `run.sh` with the input registers and destination path:
+Invoke `run.sh` from `reconciler/` or any other working directory with three positional paths:
 
 ```bash
-chmod +x run.sh
 ./run.sh register_a.csv register_b.csv matches.csv
 ```
 
-If `rapidfuzz` is not already available to `python3`, `run.sh` creates `.venv`, installs `rapidfuzz` offline from `./wheels`, and executes `entity_reconciler.scorer`.
+The script resolves paths relative to its own directory, pins BLAS and OpenMP thread environment variables to 1, sets `PYTHONUTF8=1`, uses an existing `rapidfuzz` installation or installs offline from `reconciler/wheels/`, and falls back to extracting a matching wheel or using `PurePythonFuzz` if `python3-venv` is unavailable.
 
 ## Manual offline installation
 
