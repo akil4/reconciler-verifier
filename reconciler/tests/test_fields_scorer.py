@@ -23,6 +23,7 @@ from entity_reconciler.scorer import reconcile_multifield, score_candidate_pair
         ("2016", "05/18/2016", "year"),
         ("1959-06-24", "1959-08-01", "mismatch"),
         ("1956", "1965", "mismatch"),
+        ("0000-00-00", "2020-01-01", "missing"),
         ("-", "1999-06-21", "missing"),
         ("N/A", "", "missing"),
     ],
@@ -122,3 +123,156 @@ def test_score_candidate_pair_and_reconcile_multifield_reject_cross_jurisdiction
     assert ("A000001", "B000010") in pairs
     assert ("A000002", "B000011") not in pairs
     assert ("A000003", "B000012") not in pairs
+
+
+def test_reconcile_multifield_rejects_sibling_subsidiaries_in_same_jurisdiction() -> None:
+    reg_a = [
+        {
+            "record_id": "A000023",
+            "name": "Ulmavi Group Solutions SA",
+            "jurisdiction": "FR",
+            "city": "Paris",
+            "address_line": "236 Industrial Estate, Paris",
+            "incorporated": "",
+        },
+        {
+            "record_id": "A000139",
+            "name": "Hirazon National Bearings Limited",
+            "jurisdiction": "IN",
+            "city": "Ahmedabad",
+            "address_line": "196 Trade Centre, Ahmedabad",
+            "incorporated": "",
+        },
+        {
+            "record_id": "A000248",
+            "name": "Lorura Brothers Fasteners SA",
+            "jurisdiction": "BR",
+            "city": "Sao Paulo",
+            "address_line": "188 Phase II, Sao Paulo",
+            "incorporated": "",
+        },
+        {
+            "record_id": "A000406",
+            "name": "Quinust Motors bv",
+            "jurisdiction": "AE",
+            "city": "",
+            "address_line": "",
+            "incorporated": "2000-10-04",
+        },
+    ]
+    reg_b = [
+        {
+            "record_id": "B045815",
+            "name": "ULMAVI GROUP CASTINGS SARL",
+            "jurisdiction": "FR",
+            "city": "Paris",
+            "address_line": "",
+            "incorporated": "",
+        },
+        {
+            "record_id": "B004255",
+            "name": "HIRAZON INTERNATIONAL ADHESIVES PVT LIMITED",
+            "jurisdiction": "IN",
+            "city": "Ahmedabad",
+            "address_line": "324 Tower, Ahmedabad",
+            "incorporated": "",
+        },
+        {
+            "record_id": "B017246",
+            "name": "Lorura Brothers Agro Ltda",
+            "jurisdiction": "BR",
+            "city": "Sao Paulo",
+            "address_line": "",
+            "incorporated": "07/12/2020",
+        },
+        {
+            "record_id": "B049879",
+            "name": "Quinind Motors A.G.",
+            "jurisdiction": "AE",
+            "city": "Dubai",
+            "address_line": "",
+            "incorporated": "",
+        },
+    ]
+
+    pairs = reconcile_multifield(reg_a, reg_b)
+    assert pairs == set()
+
+
+def test_reconcile_multifield_keeps_space_split_and_truncated_true_matches() -> None:
+    reg_a = [
+        {
+            "record_id": "A000010",
+            "name": "Ingot Brothers HoldingsI ncorporated",
+            "jurisdiction": "US",
+            "city": "New York",
+            "address_line": "",
+            "incorporated": "",
+        },
+        {
+            "record_id": "A000011",
+            "name": "Fennel & CoMinerals SA",
+            "jurisdiction": "BR",
+            "city": "Rio de Janeiro",
+            "address_line": "",
+            "incorporated": "2020",
+        },
+        {
+            "record_id": "A000012",
+            "name": "YORYER UNIT",
+            "jurisdiction": "JP",
+            "city": "Fukuoka",
+            "address_line": "",
+            "incorporated": "",
+        },
+        {
+            "record_id": "A000013",
+            "name": "Northgate Enterprises KK",
+            "jurisdiction": "JP",
+            "city": "Tokyo",
+            "address_line": "",
+            "incorporated": "",
+        },
+    ]
+    reg_b = [
+        {
+            "record_id": "B000020",
+            "name": "Ingot Brothers Holdings Inc.",
+            "jurisdiction": "US",
+            "city": "New York",
+            "address_line": "",
+            "incorporated": "",
+        },
+        {
+            "record_id": "B000021",
+            "name": "Fennel & Co Minerals S.A",
+            "jurisdiction": "BR",
+            "city": "RIO",
+            "address_line": "",
+            "incorporated": "2020-09-26",
+        },
+        {
+            "record_id": "B000022",
+            "name": "YORYER UNITED SEEDS KABUSHIKI KAISHA",
+            "jurisdiction": "JP",
+            "city": "Fukuoka",
+            "address_line": "",
+            "incorporated": "05/10/1995",
+        },
+        {
+            "record_id": "B000023",
+            "name": "Northgate Enterprises Kabushik Kaisha",
+            "jurisdiction": "JP",
+            "city": "Tokyo",
+            "address_line": "208 Works, Tokyo",
+            "incorporated": "",
+        },
+    ]
+
+    pairs = reconcile_multifield(reg_a, reg_b)
+    assert pairs == {
+        ("A000010", "B000020"),
+        ("A000011", "B000021"),
+        ("A000012", "B000022"),
+        ("A000013", "B000023"),
+    }

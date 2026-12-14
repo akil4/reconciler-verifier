@@ -11,7 +11,8 @@ Metrics are measured on `register_a.csv` and `register_b.csv` with `sample_key.c
 | `normalized-first-word` | Commit 6 | 170.373s | 87.3 MiB | 1,497 | 1,279 | 152 | 0.5393 | 0.9078 | 0.6766 | 53,632 |
 | `rare-token-blocking` | Commit 7 | 57.371s | 131.0 MiB | 1,515 | 1,860 | 134 | 0.4489 | 0.9187 | 0.6031 | 66,197 |
 | `rapidfuzz` single-core | Commit 8 | 4.137s | 133.8 MiB | 1,515 | 1,867 | 134 | 0.4480 | 0.9187 | 0.6023 | 66,455 |
-| `multifield` single-core | Commit 9 | 17.375s | 143.4 MiB | 1,540 | 753 | 109 | 0.6716 | 0.9339 | 0.7813 | 44,874 |
+| `multifield` initial single-core | Commit 9 | 17.375s | 143.4 MiB | 1,540 | 753 | 109 | 0.6716 | 0.9339 | 0.7813 | 44,874 |
+| `multifield` sibling-filtered single-core | Commit 10 | 18.070s | 167.4 MiB | 1,541 | 76 | 108 | 0.9530 | 0.9345 | 0.9437 | 31,911 |
 
 ## Observed findings and defects
 
@@ -49,4 +50,10 @@ Metrics are measured on `register_a.csv` and `register_b.csv` with `sample_key.c
 
 1. Adding multi-format incorporation date parsing, ambiguous slash-date matching, three-letter and comma-prefixed city handling, address token overlap, and jurisdiction penalties cuts false positives from 1,867 down to 753 while increasing true positives to 1,540.
 2. F1 rises from 0.6023 to 0.7813, with Precision 0.6716 and Recall 0.9339 in 17.375s on a single pinned CPU core at 143.4 MiB peak RSS.
-3. A remaining 753 false positives stem from sibling or same-suffix firms inside the same country that differ only on a short stem prefix or missing metadata, motivating stem-level conflict filtering and address-number checks in Commit 10.
+3. Inspection of the 753 false positives showed two defects: sentinel dates such as `0000-00-00` parsed as year `0` instead of missing, and sibling firms in the same city and country accumulated `+0.18` from `jurisdiction` plus `city` despite conflicting sector words or stem prefixes such as `Ulmavi Group Solutions` versus `Ulmavi Group Castings` and `Quinust Motors` versus `Quinind Motors`.
+
+### Sibling-subsidiary conflict filtering from Commit 10
+
+1. Rejecting out-of-range years in `parse_incorporated`, scaling down positive `jurisdiction` and `city` boosts, penalizing disjoint street numbers in `address_line`, rescuing space-collapsed and prefix-truncated variants, and penalizing low minimum-token alignment cuts false positives nearly tenfold from 753 down to 76.
+2. Precision rises from 0.6716 to 0.9530 and Recall reaches 0.9345 with 1,541 true positives, bringing F1 to 0.9437 across 31,911 total predicted pairs in 18.070s on CPU core 0 at 167.4 MiB peak RSS.
+3. A tail of high-cardinality A matches up to 9 candidates and the remaining 76 false positives remain to be examined under cross-validation in Commit 11.

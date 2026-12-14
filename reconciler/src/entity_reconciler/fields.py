@@ -51,7 +51,13 @@ class ParsedDate:
     candidate_dates: frozenset[tuple[int, int, int]]
 
 
+def _valid_year(year: int) -> bool:
+    return 1800 <= year <= 2100
+
+
 def _valid_ymd(year: int, month: int, day: int) -> tuple[int, int, int] | None:
+    if not _valid_year(year):
+        return None
     try:
         dt.date(year, month, day)
     except ValueError:
@@ -68,7 +74,7 @@ def parse_incorporated(raw: str) -> ParsedDate | None:
     if match := _ISO_DATE_RE.match(stripped):
         year, month, day = int(match.group(1)), int(match.group(2)), int(match.group(3))
         ymd = _valid_ymd(year, month, day)
-        return ParsedDate(year=year, candidate_dates=frozenset((ymd,)) if ymd else frozenset())
+        return ParsedDate(year=year, candidate_dates=frozenset((ymd,))) if ymd else None
 
     if match := _SLASH_DATE_RE.match(stripped):
         first, second, year = int(match.group(1)), int(match.group(2)), int(match.group(3))
@@ -77,24 +83,25 @@ def parse_incorporated(raw: str) -> ParsedDate | None:
             for ymd in (_valid_ymd(year, second, first), _valid_ymd(year, first, second))
             if ymd is not None
         }
-        return ParsedDate(year=year, candidate_dates=frozenset(candidates))
+        return ParsedDate(year=year, candidate_dates=frozenset(candidates)) if candidates else None
 
     if match := _MONTH_NAME_RE.match(stripped):
         day = int(match.group(1))
         month = _MONTH_MAP.get(match.group(2).lower())
         year = int(match.group(3))
         ymd = _valid_ymd(year, month, day) if month else None
-        return ParsedDate(year=year, candidate_dates=frozenset((ymd,)) if ymd else frozenset())
+        return ParsedDate(year=year, candidate_dates=frozenset((ymd,))) if ymd else None
 
     if match := _MON_FIRST_RE.match(stripped):
         month = _MONTH_MAP.get(match.group(1).lower())
         day = int(match.group(2))
         year = int(match.group(3))
         ymd = _valid_ymd(year, month, day) if month else None
-        return ParsedDate(year=year, candidate_dates=frozenset((ymd,)) if ymd else frozenset())
+        return ParsedDate(year=year, candidate_dates=frozenset((ymd,))) if ymd else None
 
     if match := _YEAR_ONLY_RE.match(stripped):
-        return ParsedDate(year=int(match.group(1)), candidate_dates=frozenset())
+        year = int(match.group(1))
+        return ParsedDate(year=year, candidate_dates=frozenset()) if _valid_year(year) else None
 
     return None
 
