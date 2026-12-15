@@ -1,3 +1,7 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "reconciler-verifier"
 version = "0.1.0"
@@ -12,6 +16,13 @@ dev = [
     "pytest>=8.0",
     "ruff>=0.8",
 ]
+
+[tool.setuptools]
+packages = ["entity_reconciler", "claim_verifier"]
+
+[tool.setuptools.package-dir]
+entity_reconciler = "reconciler/src/entity_reconciler"
+claim_verifier = "verifier/src/claim_verifier"
 
 [tool.pytest.ini_options]
 addopts = ["--import-mode=importlib"]
