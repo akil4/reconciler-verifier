@@ -1,4 +1,4 @@
-"""Format and schema validation for Problem B answers.json and claims_check.json."""
+"""Format and schema validation for verifier answers.json and claims_check.json."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ REQUIRED_CLAIMS_CHECK_FIELDS = (
 
 @dataclass(frozen=True)
 class AnswersFormatResult:
-    """Validation outcome for Problem B answers.json."""
+    """Validation outcome for verifier answers.json."""
 
     ok: bool
     answer_count: int
@@ -36,7 +36,7 @@ def validate_answers_format(
     answers_path: Path,
     claims_path: Path | None = None,
 ) -> AnswersFormatResult:
-    """Mirror Problem B check_format.py validation rules on answers.json."""
+    """Validate answers.json schema, ID uniqueness, and optional claims matching."""
     errors: list[str] = []
 
     try:
@@ -115,7 +115,7 @@ def validate_claims_check_payload(
     payload: Mapping[str, object],
     total_claims: int = 30,
 ) -> tuple[str, ...]:
-    """Validate Problem B claims_check.json fields and bounds."""
+    """Validate claims_check.json fields and numeric bounds."""
     errors: list[str] = []
     for key in REQUIRED_CLAIMS_CHECK_FIELDS:
         if key not in payload:
@@ -143,8 +143,8 @@ def validate_claims_check_payload(
     return tuple(errors)
 
 
-def run_official_b_checker(checker_path: Path, answers_path: Path, claims_path: Path) -> int:
-    """Run the starter Problem B check_format.py script and return its exit code."""
+def run_external_b_checker(checker_path: Path, answers_path: Path, claims_path: Path) -> int:
+    """Run an external format-check script and return its exit code."""
     proc = subprocess.run(
         [sys.executable, str(checker_path), str(answers_path), str(claims_path)],
         capture_output=True,
@@ -160,25 +160,25 @@ def run_official_b_checker(checker_path: Path, answers_path: Path, claims_path: 
 
 def main(argv: list[str] | None = None) -> int:
     """Validate answers.json and print calibrated expected Brier statistics."""
-    parser = argparse.ArgumentParser(description="Validate and score Problem B answers.json.")
+    parser = argparse.ArgumentParser(description="Validate and score verifier answers.json.")
     parser.add_argument("--answers", type=Path, required=True, help="Path to answers.json")
     parser.add_argument(
         "--claims",
         type=Path,
-        default=Path("data/raw/problem_b/claims.json"),
-        help="Path to Problem B claims.json",
+        default=Path("data/raw/claims/claims.json"),
+        help="Path to claims.json",
     )
     parser.add_argument(
-        "--official-checker",
+        "--format-checker",
         type=Path,
         default=None,
-        help="Optional path to Problem B check_format.py",
+        help="Optional path to an external format-check script",
     )
     parser.add_argument(
         "--claims-check",
         type=Path,
         default=None,
-        help="Optional path to Problem B claims_check.json",
+        help="Optional path to claims_check.json",
     )
     args = parser.parse_args(argv)
 
@@ -189,11 +189,11 @@ def main(argv: list[str] | None = None) -> int:
             print(f"FORMAT ERROR: {err}", file=sys.stderr)
         return 1
 
-    if args.official_checker is not None:
+    if args.format_checker is not None:
         if claims_file is None:
             print(f"FORMAT ERROR: missing claims file: {args.claims}", file=sys.stderr)
             return 1
-        rc = run_official_b_checker(args.official_checker, args.answers, claims_file)
+        rc = run_external_b_checker(args.format_checker, args.answers, claims_file)
         if rc != 0:
             return rc
 

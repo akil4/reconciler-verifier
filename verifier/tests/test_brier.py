@@ -39,7 +39,7 @@ def test_verdict_probabilities_splits_remainder_equally() -> None:
         ("supported", 1.0, "contradicted", 2.000),
     ],
 )
-def test_brier_score_matches_brief_reference_table(
+def test_brier_score_matches_analytical_values(
     chosen: str,
     confidence: float,
     truth: str,
@@ -48,7 +48,7 @@ def test_brier_score_matches_brief_reference_table(
     assert brier_score(chosen, confidence, truth) == pytest.approx(expected_brier, abs=1e-9)
 
 
-def test_expected_brier_calibration_scenarios_match_brief() -> None:
+def test_expected_brier_calibration_scenarios() -> None:
     # 70% accuracy scenario: 0.7 beats 0.9 and 0.34
     b_07 = 0.7 * brier_score("supported", 0.7, "supported") + 0.3 * brier_score(
         "supported", 0.7, "contradicted"

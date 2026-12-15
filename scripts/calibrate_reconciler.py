@@ -24,7 +24,7 @@ def main() -> int:
     parser.add_argument(
         "--data-dir",
         type=Path,
-        default=Path("data/raw/problem_a"),
+        default=Path("data/raw/registers"),
         help="Directory holding register_a.csv, register_b.csv, and sample_key.csv.",
     )
     parser.add_argument(

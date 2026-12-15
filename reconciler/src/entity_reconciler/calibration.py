@@ -1,4 +1,4 @@
-"""Out-of-fold cross-validation and claims.json validation for Problem A."""
+"""Out-of-fold cross-validation and claims.json validation for the reconciler."""
 
 from __future__ import annotations
 

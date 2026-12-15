@@ -274,6 +274,10 @@ def test_eval_cli_scores_valid_matches_and_rejects_bad_format(
     out = capsys.readouterr().out
     assert "Precision=1.0000  Recall=1.0000  F1=1.0000" in out
 
+    fmt_only_code = eval_main(["--matches", str(matches_file), "--format-only"])
+    assert fmt_only_code == 0
+    assert "Format OK: 1 unique pairs" in capsys.readouterr().out
+
     bad_file = _write_csv(tmp_path / "bad.csv", [["a_record_id", "b_record_id"]])
     bad_code = eval_main(["--matches", str(bad_file), "--sample-key", str(key_file)])
     assert bad_code == 1

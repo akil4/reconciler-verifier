@@ -1,4 +1,4 @@
-"""Three-class Brier score calculations and calibration summaries for Problem B."""
+"""Three-class Brier score calculations and calibration summaries."""
 
 from __future__ import annotations
 

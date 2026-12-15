@@ -1,6 +1,6 @@
 # Reconciler and verifier
 
-Offline single-core entity reconciliation across two 50,000-row company registries for Problem A and primary-source claim verification with 3-class Brier calibration for Problem B. Raw assignment files under `data/raw/` stay untracked, while all library code, tests, benchmark logs, calibrated outputs, and offline Linux wheels live in this repository.
+Offline single-core entity reconciliation across two 50,000-row company registries paired with primary-source claim verification and 3-class Brier probability calibration. Raw input CSV and claim snapshot files live under `data/raw/` and stay untracked, while all library code, tests, benchmark logs, calibrated outputs, and offline Linux wheels live in this repository.
 
 ## Repository layout
 
@@ -9,7 +9,7 @@ Offline single-core entity reconciliation across two 50,000-row company registri
 * [`scripts/`](scripts/benchmark_reconciler.py) provides standalone scripts for EDA, stage benchmarking, 5-fold cross-validation, and claim triage.
 * [`docs/`](docs/eda-findings.md) and [`benchmarks/`](benchmarks/results.md) record register missingness audits, claim triage queues, and per-stage benchmark numbers.
 
-## Problem A architecture
+## Entity reconciler architecture
 
 Resolving two 50,000-row CSVs avoids 2.5 billion brute-force comparisons by normalizing names at word boundaries, blocking through an integer-indexed multi-key map, and scoring multi-column agreement with sibling conflict penalties on a single CPU core.
 
@@ -41,24 +41,24 @@ Lookup skips any index bucket exceeding `max_bucket_size` 220 entries, eliminati
 ./reconciler/run.sh path/to/register_a.csv path/to/register_b.csv matches.csv
 ```
 
-## Problem A benchmark progression
+## Reconciler benchmark progression
 
-Each stage was evaluated with [`scripts/benchmark_reconciler.py`](scripts/benchmark_reconciler.py) against `sample_key.csv` covering 2,500 sampled A records and 1,649 true pairs out of the full 50,000 by 50,000 run.
+Each pipeline stage was evaluated with [`scripts/benchmark_reconciler.py`](scripts/benchmark_reconciler.py) against `sample_key.csv` covering 2,500 sampled A records and 1,649 true pairs out of the full 50,000 by 50,000 run.
 
-| Stage | Commit | Runtime | Peak RSS | TP | FP | FN | Precision | Recall | F1 | Total predicted |
+| Stage | Technique | Runtime | Peak RSS | TP | FP | FN | Precision | Recall | F1 | Total predicted |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `baseline` | Commit 4 | 0.451s | 86.4 MiB | 617 | 32 | 1,032 | 0.9507 | 0.3742 | 0.5370 | 12,563 |
-| `naive-fuzzy` | Commit 5 | 172.073s | not captured | 1,334 | 1,348 | 315 | 0.4974 | 0.8090 | 0.6160 | 52,280 |
-| `normalized-first-word` | Commit 6 | 170.373s | 87.3 MiB | 1,497 | 1,279 | 152 | 0.5393 | 0.9078 | 0.6766 | 53,632 |
-| `rare-token-blocking` | Commit 7 | 57.371s | 131.0 MiB | 1,515 | 1,860 | 134 | 0.4489 | 0.9187 | 0.6031 | 66,197 |
-| `rapidfuzz` single-core | Commit 8 | 4.137s | 133.8 MiB | 1,515 | 1,867 | 134 | 0.4480 | 0.9187 | 0.6023 | 66,455 |
-| `multifield` initial single-core | Commit 9 | 17.375s | 143.4 MiB | 1,540 | 753 | 109 | 0.6716 | 0.9339 | 0.7813 | 44,874 |
-| `multifield` sibling-filtered single-core | Commit 10 | 18.070s | 167.4 MiB | 1,541 | 76 | 108 | 0.9530 | 0.9345 | 0.9437 | 31,911 |
-| `multifield` calibrated single-core | Commit 11 | 19.471s | 167.5 MiB | 1,534 | 24 | 115 | 0.9846 | 0.9303 | 0.9567 | 30,709 |
+| `baseline` | Lowercased exact name match | 0.451s | 86.4 MiB | 617 | 32 | 1,032 | 0.9507 | 0.3742 | 0.5370 | 12,563 |
+| `naive-fuzzy` | Suffix strip and first-word block | 172.073s | not captured | 1,334 | 1,348 | 315 | 0.4974 | 0.8090 | 0.6160 | 52,280 |
+| `normalized-first-word` | Boundary-safe normalization | 170.373s | 87.3 MiB | 1,497 | 1,279 | 152 | 0.5393 | 0.9078 | 0.6766 | 53,632 |
+| `rare-token-blocking` | Stopword-filtered multi-key index | 57.371s | 131.0 MiB | 1,515 | 1,860 | 134 | 0.4489 | 0.9187 | 0.6031 | 66,197 |
+| `rapidfuzz` single-core | C++ edit distance with cutoffs | 4.137s | 133.8 MiB | 1,515 | 1,867 | 134 | 0.4480 | 0.9187 | 0.6023 | 66,455 |
+| `multifield` initial single-core | Multi-column metadata scoring | 17.375s | 143.4 MiB | 1,540 | 753 | 109 | 0.6716 | 0.9339 | 0.7813 | 44,874 |
+| `multifield` sibling-filtered single-core | Minimum-token conflict penalty | 18.070s | 167.4 MiB | 1,541 | 76 | 108 | 0.9530 | 0.9345 | 0.9437 | 31,911 |
+| `multifield` calibrated single-core | 5-fold CV threshold tuning | 19.471s | 167.5 MiB | 1,534 | 24 | 115 | 0.9846 | 0.9303 | 0.9567 | 30,709 |
 
 Re-running `scripts/benchmark_reconciler.py --stage multifield --single-core` on current code pinned to CPU core 0 finishes in `18.868s` at `168.1 MiB` peak RSS with identical counts, outputting `30,709` pairs across `29,198` matched A records and match cardinalities `{1: 27727, 2: 1431, 3: 40}`. Across 5-fold cross-validation in [`reconciler/claims.json`](reconciler/claims.json), threshold `0.94` yields out-of-fold mean precision `0.9848`, mean recall `0.9300`, and mean F1 `0.9565` with fold standard deviation `0.0063`, while matched A proportions stay close at `59.04` percent on the 2,500 sampled rows and `58.36` percent on the 47,500 unsampled rows.
 
-## Problem A error analysis
+## Reconciler error analysis
 
 Inspecting the final `115` false negatives and `24` false positives on `sample_key.csv` explains where accuracy hits its limits.
 
@@ -67,17 +67,17 @@ Inspecting the final `115` false negatives and `24` false positives on `sample_k
 * Fourteen false negatives share at least one normalized name token but fall outside stopword-filtered rare buckets or exceed `max_bucket_size`.
 * Twenty-three false negatives pass candidate blocking and score below `0.94`, typically from severe truncation such as `Loresh  Textiles KK` versus `Loresh Te` at score `0.920`, dropped sector tokens such as `Vikryer Overseas` versus `Vikryer Overseas Steel Pte. Ltd.` at score `0.920`, merged legal tokens such as `WENODA  POWER PTE LIMITED` versus `Wenoda Power PteLtd` at score `0.880`, or abbreviated words paired with typos such as `Praszon National Cheem. Corporation` versus `Praszon National Chemicals Corporation` at score `0.915`.
 * The `24` false positives occur when two distinct companies have near-identical stems inside the same city or jurisdiction and empty metadata on one side gives no conflicting signal to deduct points, such as `Hirayx Steel LTD` with `GB`, `Birmingham`, and `09/01/1999` matched to `HIRAYX STEEL LIMITED` with empty `jurisdiction`, `city`, and `incorporated` at score `1.000`, or `Bharwan Allied Glass Pte Ltd` matched to `BHARAN ALLIED GLASS PTE LTD` in `SG` and `Singapore` at score `1.044`.
-* Matched pairs in `sample_key.csv` that include both `registry_ref` fields always share numeric suffixes across A and B, yet the scorer ignores `registry_ref` completely because that field is sparse and specification notes warn it is absent or mismatched on unseen registers.
+* Matched pairs in `sample_key.csv` that include both `registry_ref` fields always share numeric suffixes across A and B, yet the scorer ignores `registry_ref` completely because that column is missing on more than 71 percent of rows and schema assumptions allow mismatched identifiers across independent register exports.
 
-## Problem B architecture and calibration
+## Claim verifier architecture and calibration
 
 [`verifier/`](verifier/answers.json) handles pre-lookup claim auditing, 3-class Brier calibration math, and artifact format checks across all 30 claims anchored at `as_of` `2026-12-04`.
 
 * `claim_verifier.triage` parses strict `YYYY-MM-DD` `as_of` dates, groups stated sources into `24` `primary_official`, `2` `secondary_or_ngo`, and `4` `unverifiable_or_anonymous` items, routes each claim to its primary treaty depositary or international body, and flags cross-claim conflicts on WTO counts, NATO accessions, BBNJ timelines, and TPNW ratifications.
 * `claim_verifier.brier` evaluates the symmetric 3-class distribution placing probability `c` on the chosen verdict and `(1 - c) / 2` on each remaining class, so a calibrated confidence matches true probability `q`.
-* `claim_verifier.validate` validates [`verifier/answers.json`](verifier/answers.json) and [`verifier/claims_check.json`](verifier/claims_check.json) standalone or paired with `claims.json` and the starter `check_format.py`.
+* `claim_verifier.validate` validates [`verifier/answers.json`](verifier/answers.json) and [`verifier/claims_check.json`](verifier/claims_check.json) standalone or paired with an input `claims.json` snapshot.
 
-### Problem B verification results and error risks
+### Verification results and calibration risks
 
 All `30` claims in [`verifier/answers.json`](verifier/answers.json) are settled with `13` `supported`, `12` `contradicted`, and `5` `unverifiable` verdicts, with `24` answers at confidence `0.9` or higher. Under the 3-class calibration assumption recorded in [`verifier/claims_check.json`](verifier/claims_check.json), summed confidences give `27.87` expected correct answers out of `30` and expected Brier score `0.1267`.
 
@@ -99,9 +99,10 @@ ruff check .
 pytest -v
 ```
 
-Run the CLI validators and calibration scripts directly when local `data/raw/` assignment files are present, or omit raw inputs to validate tracked artifacts in standalone mode.
+Run the CLI validators directly on generated outputs or committed artifacts, adding `--sample-key` or `--claims` when raw evaluation files are available locally under `data/raw/`.
 
 ```bash
-PYTHONPATH=reconciler/src python -m entity_reconciler.eval --matches matches.csv --sample-key data/raw/problem_a/sample_key.csv --official-checker data/raw/problem_a/check_format.py
+PYTHONPATH=reconciler/src python -m entity_reconciler.eval --matches matches.csv --format-only
+PYTHONPATH=reconciler/src python -m entity_reconciler.eval --matches matches.csv --sample-key data/raw/registers/sample_key.csv
 PYTHONPATH=verifier/src python -m claim_verifier.validate --answers verifier/answers.json --claims-check verifier/claims_check.json
 ```

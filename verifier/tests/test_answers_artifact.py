@@ -10,7 +10,7 @@ from claim_verifier.validate import validate_answers_format, validate_claims_che
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ANSWERS_PATH = REPO_ROOT / "verifier" / "answers.json"
-CLAIMS_PATH = REPO_ROOT / "data" / "raw" / "problem_b" / "claims.json"
+CLAIMS_PATH = REPO_ROOT / "data" / "raw" / "claims" / "claims.json"
 CLAIMS_CHECK_PATH = REPO_ROOT / "verifier" / "claims_check.json"
 
 ALLOWED_OFFICIAL_HOSTS = frozenset(

@@ -1,4 +1,4 @@
-"""Benchmark Problem A reconciliation stages against sample_key.csv."""
+"""Benchmark entity reconciliation stages against sample_key.csv."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from entity_reconciler.baseline import (  # noqa: E402
 from entity_reconciler.eval import (  # noqa: E402
     evaluate_matches,
     load_sample_key,
-    run_official_checker,
+    run_external_checker,
     summarize_cardinality,
     validate_matches_format,
 )
@@ -114,7 +114,7 @@ def main() -> int:
     parser.add_argument(
         "--data-dir",
         type=Path,
-        default=Path("data/raw/problem_a"),
+        default=Path("data/raw/registers"),
         help="Directory holding register_a.csv, register_b.csv, sample_key.csv, check_format.py.",
     )
     args = parser.parse_args()
@@ -153,7 +153,7 @@ def main() -> int:
             print(f"Format check failed: {fmt.errors}", file=sys.stderr)
             return 1
         if checker_path.exists():
-            rc = run_official_checker(checker_path, out_path)
+            rc = run_external_checker(checker_path, out_path)
             if rc != 0:
                 return rc
 

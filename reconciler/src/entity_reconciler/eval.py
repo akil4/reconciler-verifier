@@ -1,4 +1,4 @@
-"""Evaluation and format validation utilities for Problem A matching outputs."""
+"""Evaluation and format validation utilities for entity matching outputs."""
 
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ class EvaluationMetrics:
 
 @dataclass(frozen=True)
 class FormatCheckResult:
-    """Result of validating matches.csv against the Problem A format rules."""
+    """Result of validating matches.csv against headerless schema and ID rules."""
 
     ok: bool
     unique_pairs: int
@@ -123,7 +123,7 @@ def summarize_cardinality(predicted_pairs: set[tuple[str, str]]) -> dict[int, in
 
 
 def validate_matches_format(path: Path) -> FormatCheckResult:
-    """Mirror Problem A check_format.py validation rules on matches.csv."""
+    """Validate matches.csv headerless schema, ID syntax, and uniqueness."""
     errors: list[str] = []
     seen: set[tuple[str, str]] = set()
     rows = 0
@@ -168,8 +168,8 @@ def validate_matches_format(path: Path) -> FormatCheckResult:
     return FormatCheckResult(ok=not errors, unique_pairs=len(seen), errors=tuple(errors))
 
 
-def run_official_checker(checker_path: Path, matches_path: Path) -> int:
-    """Invoke the starter check_format.py script and return its exit code."""
+def run_external_checker(checker_path: Path, matches_path: Path) -> int:
+    """Invoke an external format-check script and return its exit code."""
     proc = subprocess.run(
         [sys.executable, str(checker_path), str(matches_path)],
         capture_output=True,
@@ -185,19 +185,24 @@ def run_official_checker(checker_path: Path, matches_path: Path) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     """Validate matches.csv format and score predictions against sample_key.csv."""
-    parser = argparse.ArgumentParser(description="Evaluate Problem A matches.csv.")
+    parser = argparse.ArgumentParser(description="Evaluate reconciler matches.csv.")
     parser.add_argument("--matches", type=Path, required=True, help="Path to matches.csv")
     parser.add_argument(
         "--sample-key",
         type=Path,
-        default=Path("data/raw/problem_a/sample_key.csv"),
+        default=Path("data/raw/registers/sample_key.csv"),
         help="Path to sample_key.csv",
     )
     parser.add_argument(
-        "--official-checker",
+        "--format-checker",
         type=Path,
         default=None,
-        help="Optional path to starter check_format.py script",
+        help="Optional path to an external format-check script",
+    )
+    parser.add_argument(
+        "--format-only",
+        action="store_true",
+        help="Validate matches.csv schema without scoring against sample_key.csv",
     )
     args = parser.parse_args(argv)
 
@@ -207,17 +212,20 @@ def main(argv: list[str] | None = None) -> int:
             print(f"FORMAT ERROR: {err}", file=sys.stderr)
         return 1
 
-    if args.official_checker is not None:
-        code = run_official_checker(args.official_checker, args.matches)
+    if args.format_checker is not None:
+        code = run_external_checker(args.format_checker, args.matches)
         if code != 0:
             return code
+
+    print(f"Format OK: {fmt.unique_pairs:,} unique pairs")
+    if args.format_only:
+        return 0
 
     predicted = load_matches_csv(args.matches)
     sample_key = load_sample_key(args.sample_key)
     metrics = evaluate_matches(predicted, sample_key)
     card = summarize_cardinality(predicted)
 
-    print(f"Format OK: {fmt.unique_pairs:,} unique pairs")
     print(
         f"Sample key A records: {len(sample_key.sampled_a_ids):,} "
         f"(true pairs: {len(sample_key.true_pairs):,})"

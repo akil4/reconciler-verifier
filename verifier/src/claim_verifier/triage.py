@@ -56,7 +56,7 @@ _AUTHORITY_RULES: tuple[tuple[tuple[str, ...], str], ...] = (
 
 @dataclass(frozen=True)
 class ClaimRecord:
-    """Single claim entry from Problem B claims.json."""
+    """Single claim entry loaded from claims.json."""
 
     claim_id: str
     claim: str
@@ -91,7 +91,7 @@ def validate_as_of_date(raw_date: str) -> dt.date:
 
 
 def load_claims(path: Path) -> list[ClaimRecord]:
-    """Load Problem B claims.json into typed ClaimRecord entries."""
+    """Load claims.json into typed ClaimRecord entries."""
     raw = json.loads(path.read_text(encoding="utf-8"))
     return [
         ClaimRecord(

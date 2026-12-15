@@ -1,4 +1,4 @@
-# Problem B claim triage
+# Claim triage queue
 
 Audited 30 claims from `claims.json` before primary-source lookup.
 

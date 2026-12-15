@@ -7,7 +7,7 @@ from entity_reconciler.normalize import normalize_company_name
 @pytest.mark.parametrize(
     ("raw_name", "expected"),
     [
-        # Substring corruption regression cases from Commit 5
+        # Substring corruption regression cases
         ("Prasavi  National Metals PLC", "prasavi national metals"),
         ("Corith Imports Castings gmbh", "corith imports castings"),
         ("Falesh Global Packaging L.L.C.", "falesh global packaging"),

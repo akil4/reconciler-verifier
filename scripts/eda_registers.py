@@ -1,4 +1,4 @@
-"""Exploratory data analysis for Problem A register CSVs and sample_key.csv."""
+"""Exploratory data analysis for register CSVs and sample_key.csv."""
 
 from __future__ import annotations
 
@@ -198,11 +198,11 @@ def analyze_sample_key(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Profile Problem A register CSVs.")
+    parser = argparse.ArgumentParser(description="Profile register CSVs.")
     parser.add_argument(
         "--data-dir",
         type=Path,
-        default=Path("data/raw/problem_a"),
+        default=Path("data/raw/registers"),
         help="Directory holding register_a.csv, register_b.csv, and sample_key.csv.",
     )
     args = parser.parse_args()

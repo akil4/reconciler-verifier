@@ -1,4 +1,4 @@
-"""Generate a triage summary for Problem B claims.json."""
+"""Generate a triage summary for claims.json."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ def render_markdown(
     tier_counts = Counter(item.triage.source_tier for item in triaged)
 
     lines = [
-        "# Problem B claim triage",
+        "# Claim triage queue",
         "",
         f"Audited {len(triaged)} claims from `claims.json` before primary-source lookup.",
         "",
@@ -62,12 +62,12 @@ def render_markdown(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Triage Problem B claims.json.")
+    parser = argparse.ArgumentParser(description="Triage claims.json.")
     parser.add_argument(
         "--claims",
         type=Path,
-        default=Path("data/raw/problem_b/claims.json"),
-        help="Path to Problem B claims.json",
+        default=Path("data/raw/claims/claims.json"),
+        help="Path to claims.json",
     )
     parser.add_argument(
         "--out",

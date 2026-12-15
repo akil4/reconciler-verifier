@@ -1,4 +1,4 @@
-"""Naive lowercased exact-name baseline for Problem A entity reconciliation."""
+"""Naive lowercased exact-name baseline for company entity reconciliation."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ def basic_normalize_name(name: str) -> str:
 
 
 def load_register_rows(path: Path) -> list[dict[str, str]]:
-    """Read all rows from a Problem A register CSV."""
+    """Read all rows from a company register CSV."""
     with path.open(newline="", encoding="utf-8") as handle:
         return list(csv.DictReader(handle))
 

@@ -1,6 +1,6 @@
 # Offline setup guide
 
-The Problem A reconciler runs offline on Linux with Python 3.11 or newer and no internet access.
+The entity reconciler runs offline on Linux with Python 3.11 or newer and no internet access.
 
 ## Prerequisites
 
@@ -31,5 +31,5 @@ python3 -m venv .venv
 Confirm that the generated `matches.csv` satisfies the headerless two-column schema:
 
 ```bash
-python3 check_format.py matches.csv
+PYTHONPATH=src python3 -m entity_reconciler.eval --matches matches.csv --format-only
 ```
