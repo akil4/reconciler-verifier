@@ -1,0 +1,5 @@
+{
+  "expected_correct": 27.87,
+  "expected_brier": 0.1267,
+  "how_you_measured": "Under the three-class Brier rule assigning c to the chosen verdict and half of one minus c to each remaining class, a calibrated confidence c equals the estimated probability that the verdict matches ground truth. Auditing all 30 claims against official UN, UNODA, WTO, NATO, ICC, and UNFCCC records leaves 13 supported, 12 contradicted, and 5 unverifiable verdicts, with initial confidences lowered where treaty status timing, unpublished session figures, or procedural wording in cases such as c-18 and c-29 left boundary risk. Summing the calibrated values gives 27.87 expected correct answers out of 30 and an expected Brier score of 0.1267 assuming well-calibrated probabilities across the cut-off date."
+}

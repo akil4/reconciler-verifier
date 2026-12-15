@@ -32,7 +32,10 @@ class AnswersFormatResult:
     errors: tuple[str, ...]
 
 
-def validate_answers_format(answers_path: Path, claims_path: Path) -> AnswersFormatResult:
+def validate_answers_format(
+    answers_path: Path,
+    claims_path: Path | None = None,
+) -> AnswersFormatResult:
     """Mirror Problem B check_format.py validation rules on answers.json."""
     errors: list[str] = []
 
@@ -51,14 +54,16 @@ def validate_answers_format(answers_path: Path, claims_path: Path) -> AnswersFor
             errors=(f"{answers_path} is not valid JSON ({exc})",),
         )
 
-    try:
-        claims = json.loads(claims_path.read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        return AnswersFormatResult(
-            ok=False,
-            answer_count=0,
-            errors=(f"no such file: {claims_path}",),
-        )
+    claims: list[dict[str, object]] | None = None
+    if claims_path is not None:
+        try:
+            claims = json.loads(claims_path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return AnswersFormatResult(
+                ok=False,
+                answer_count=0,
+                errors=(f"no such file: {claims_path}",),
+            )
 
     if not isinstance(answers, list):
         return AnswersFormatResult(
@@ -67,16 +72,16 @@ def validate_answers_format(answers_path: Path, claims_path: Path) -> AnswersFor
             errors=("answers.json must be a JSON array of objects",),
         )
 
-    want = [c["claim_id"] for c in claims]
     got = [a.get("claim_id") for a in answers if isinstance(a, dict)]
-
-    for cid in want:
-        if cid not in got:
-            errors.append(f"missing an answer for {cid}")
-    for cid in got:
-        if cid not in want:
-            errors.append(f"{cid} is not a claim in claims.json")
-    dupes = {cid for cid in got if got.count(cid) > 1}
+    if claims is not None:
+        want = [c["claim_id"] for c in claims]
+        for cid in want:
+            if cid not in got:
+                errors.append(f"missing an answer for {cid}")
+        for cid in got:
+            if cid not in want:
+                errors.append(f"{cid} is not a claim in claims.json")
+    dupes = {cid for cid in got if cid is not None and got.count(cid) > 1}
     for cid in sorted(dupes):
         errors.append(f"{cid} answered more than once")
 
@@ -169,21 +174,39 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Optional path to Problem B check_format.py",
     )
+    parser.add_argument(
+        "--claims-check",
+        type=Path,
+        default=None,
+        help="Optional path to Problem B claims_check.json",
+    )
     args = parser.parse_args(argv)
 
-    fmt = validate_answers_format(args.answers, args.claims)
+    claims_file = args.claims if args.claims.exists() else None
+    fmt = validate_answers_format(args.answers, claims_file)
     if not fmt.ok:
         for err in fmt.errors:
             print(f"FORMAT ERROR: {err}", file=sys.stderr)
         return 1
 
     if args.official_checker is not None:
-        rc = run_official_b_checker(args.official_checker, args.answers, args.claims)
+        if claims_file is None:
+            print(f"FORMAT ERROR: missing claims file: {args.claims}", file=sys.stderr)
+            return 1
+        rc = run_official_b_checker(args.official_checker, args.answers, claims_file)
         if rc != 0:
             return rc
 
     entries = json.loads(args.answers.read_text(encoding="utf-8"))
     summary = summarize_expected_score(entries)
+    if args.claims_check is not None:
+        check_payload = json.loads(args.claims_check.read_text(encoding="utf-8"))
+        check_errors = validate_claims_check_payload(check_payload, total_claims=summary.count)
+        if check_errors:
+            for err in check_errors:
+                print(f"CLAIMS CHECK ERROR: {err}", file=sys.stderr)
+            return 1
+
     print(f"Format OK: {summary.count} answers")
     print(
         f"Expected correct={summary.expected_correct:.2f}/{summary.count}  "

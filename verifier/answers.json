@@ -4,7 +4,7 @@
     "verdict": "supported",
     "confidence": 0.97,
     "primary_source": "https://treaties.un.org/pages/ViewDetails.aspx?src=TREATY&mtdsg_no=XXI-10&chapter=21&clang=_en",
-    "reasoning": "UNTC Chapter XXI-10 and UN document A/81/6 Sect. 8 para 8.I.67 record that the 60th instrument was deposited on 19 September 2025, triggering entry into force 120 days later on 17 January 2026 under BBNJ Article 68 paragraph 1."
+    "reasoning": "UN BBNJ portal, UNTC Chapter XXI-10, and UN document A/81/6 Sect. 8 para 8.I.67 record that the 60th instrument was deposited on 19 September 2025, triggering entry into force 120 days later on 17 January 2026 under BBNJ Article 68 paragraph 1."
   },
   {
     "claim_id": "c-02",
@@ -23,7 +23,7 @@
   {
     "claim_id": "c-04",
     "verdict": "unverifiable",
-    "confidence": 0.85,
+    "confidence": 0.78,
     "primary_source": "",
     "reasoning": "Official ICC and UN depositary records cover Hungary's June 2025 withdrawal notice, Article 87 paragraph 7 non-compliance finding, and May 2026 cancellation, but no official public record confirms an internal Hungarian legal assessment or its findings."
   },
@@ -44,14 +44,14 @@
   {
     "claim_id": "c-07",
     "verdict": "contradicted",
-    "confidence": 0.96,
+    "confidence": 0.93,
     "primary_source": "https://treaties.un.org/pages/ViewDetails.aspx?src=TREATY&mtdsg_no=XXVI-9&chapter=26&clang=_en",
     "reasoning": "UNTC Chapter XXVI-9 and UNODA records establish that Tonga's 7 July 2026 accession made it the 75th state party to the TPNW, while 100 counted signatories and states parties combined."
   },
   {
     "claim_id": "c-08",
     "verdict": "supported",
-    "confidence": 0.98,
+    "confidence": 0.95,
     "primary_source": "https://treaties.un.org/pages/ViewDetails.aspx?src=TREATY&mtdsg_no=XXVI-8&chapter=26&clang=_en",
     "reasoning": "UNTC Chapter XXVI-8 depositary records establish that the Arms Trade Treaty entered into force on 24 December 2014 pursuant to Article 22."
   },
@@ -65,7 +65,7 @@
   {
     "claim_id": "c-10",
     "verdict": "contradicted",
-    "confidence": 0.97,
+    "confidence": 0.95,
     "primary_source": "https://treaties.un.org/pages/ViewDetails.aspx?src=TREATY&mtdsg_no=XXVII-7-d&chapter=27&clang=_en",
     "reasoning": "UNTC Chapter XXVII-7-d depositary notifications record two separate US withdrawals from the Paris Agreement before December 2026, effective on 4 November 2020 and on 27 January 2026 under C.N.71.2025.TREATIES-XXVII.7.d."
   },
@@ -79,16 +79,16 @@
   {
     "claim_id": "c-12",
     "verdict": "unverifiable",
-    "confidence": 0.88,
+    "confidence": 0.82,
     "primary_source": "",
     "reasoning": "Under WTO decision WT/L/452 General Council minutes are initially restricted for 45 days and public WTO records do not capture informal private polling from unnamed delegations during closed sessions."
   },
   {
     "claim_id": "c-13",
     "verdict": "supported",
-    "confidence": 0.98,
+    "confidence": 0.96,
     "primary_source": "https://treaties.un.org/pages/ViewDetails.aspx?src=TREATY&mtdsg_no=XVIII-10&chapter=18&clang=_en",
-    "reasoning": "UNTC Chapter XVIII-10 records show the United States signed the Rome Statute on 31 December 2000, communicated its intention not to become a party in C.N.434.2002.TREATIES-21 on 6 May 2002, and never ratified it."
+    "reasoning": "UNTC Chapter XVIII-10 records show the United States signed the Rome Statute on 31 December 2000, communicated its intention not to become a party in C.N.434.2002.TREATIES-21 on 6 May 2002, and does not appear among the 125 States Parties listed by the ICC Assembly of States Parties."
   },
   {
     "claim_id": "c-14",
@@ -102,28 +102,28 @@
     "verdict": "supported",
     "confidence": 0.98,
     "primary_source": "https://treaties.un.org/pages/ViewDetails.aspx?src=TREATY&mtdsg_no=XXVI-9&chapter=26&clang=_en",
-    "reasoning": "UNTC Chapter XXVI-9 records establish that the Treaty on the Prohibition of Nuclear Weapons entered into force on 22 January 2021."
+    "reasoning": "UNTC Chapter XXVI-9 and UNODA's official TPNW overview establish that the Treaty on the Prohibition of Nuclear Weapons entered into force on 22 January 2021."
   },
   {
     "claim_id": "c-16",
     "verdict": "contradicted",
-    "confidence": 0.96,
+    "confidence": 0.92,
     "primary_source": "https://treaties.un.org/pages/ViewDetails.aspx?src=TREATY&mtdsg_no=XXVI-9&chapter=26&clang=_en",
     "reasoning": "UNTC Chapter XXVI-9 records Tonga's 7 July 2026 action under the TPNW as direct accession without prior signature and ratification."
   },
   {
     "claim_id": "c-17",
     "verdict": "contradicted",
-    "confidence": 0.96,
+    "confidence": 0.92,
     "primary_source": "https://treaties.un.org/pages/ViewDetails.aspx?src=TREATY&mtdsg_no=XXVI-8&chapter=26&clang=_en",
     "reasoning": "UNTC Chapter XXVI-8 and ATT Secretariat records count 118 states parties and 130 signatories, so the claim mistakes total signatories for states parties."
   },
   {
     "claim_id": "c-18",
     "verdict": "supported",
-    "confidence": 0.92,
+    "confidence": 0.84,
     "primary_source": "https://documents.un.org/doc/undoc/gen/n26/055/19/pdf/n2605519.pdf",
-    "reasoning": "UN budget document A/81/6 Sect. 8 Tables 8.I.32 and 8.I.43 and paragraph 8.I.108 show Treaty Section Subprogramme 6 approved posts dropped from 25 proposed to 22 regular-budget posts for 2026, abolishing two General Service Other level posts effective 1 June 2026 under resolution 80/242."
+    "reasoning": "UN budget document A/81/6 Sect. 8 Tables 8.I.32 and 8.I.43 and paragraph 8.I.108 show Treaty Section Subprogramme 6 posts fell from 25 regular-budget and 1 extrabudgetary in 2026 proposed to 22 regular-budget and 2 extrabudgetary in 2026 approved, abolishing two General Service Other level posts effective 1 June 2026 under resolution 80/242 alongside UN80 Initiative and liquidity-driven savings."
   },
   {
     "claim_id": "c-19",
@@ -135,7 +135,7 @@
   {
     "claim_id": "c-20",
     "verdict": "supported",
-    "confidence": 0.98,
+    "confidence": 0.95,
     "primary_source": "https://treaties.un.org/pages/ViewDetails.aspx?src=TREATY&mtdsg_no=XXVI-8&chapter=26&clang=_en",
     "reasoning": "UNTC Chapter XXVI-8 depositary notification C.N.314.2019.TREATIES-XXVI.8 records the United States communication received on 18 July 2019 stating it does not intend to become a party and has no legal obligations from its 2013 signature."
   },
@@ -149,63 +149,63 @@
   {
     "claim_id": "c-22",
     "verdict": "supported",
-    "confidence": 0.98,
+    "confidence": 0.95,
     "primary_source": "https://treaties.un.org/pages/ViewDetails.aspx?src=TREATY&mtdsg_no=XXVII-7-d&chapter=27&clang=_en",
     "reasoning": "UNTC Chapter XXVII-7-d records confirm that the Paris Agreement entered into force on 4 November 2016."
   },
   {
     "claim_id": "c-23",
     "verdict": "unverifiable",
-    "confidence": 0.88,
+    "confidence": 0.84,
     "primary_source": "",
     "reasoning": "IAEA Board of Governors reports marked restricted or confidential are withheld from public release unless formally derestricted, so an unpublished verification timetable in a confidential annex cannot be verified openly."
   },
   {
     "claim_id": "c-24",
     "verdict": "supported",
-    "confidence": 0.98,
+    "confidence": 0.96,
     "primary_source": "https://treaties.un.org/pages/ViewDetails.aspx?src=TREATY&mtdsg_no=XVIII-10&chapter=18&clang=_en",
-    "reasoning": "UNTC Chapter XVIII-10 records show the Russian Federation signed the Rome Statute on 13 September 2000, notified its intention not to become a party in C.N.886.2016.TREATIES-XVIII.10 on 30 November 2016, and never ratified it."
+    "reasoning": "UNTC Chapter XVIII-10 records show the Russian Federation signed the Rome Statute on 13 September 2000, notified its intention not to become a party in C.N.886.2016.TREATIES-XVIII.10 on 30 November 2016, and does not appear among the 125 States Parties listed by the ICC Assembly of States Parties."
   },
   {
     "claim_id": "c-25",
     "verdict": "supported",
-    "confidence": 0.98,
+    "confidence": 0.96,
     "primary_source": "https://www.nato.int/en/about-us/organization/nato-member-countries",
     "reasoning": "NATO's official member countries record shows North Macedonia acceded in March 2020 on 27 March 2020 as the Alliance's 30th member country."
   },
   {
     "claim_id": "c-26",
     "verdict": "contradicted",
-    "confidence": 0.96,
+    "confidence": 0.92,
     "primary_source": "https://treaties.un.org/pages/ViewDetails.aspx?src=TREATY&mtdsg_no=XXVI-9&chapter=26&clang=_en",
     "reasoning": "UNTC Chapter XXVI-9 and UNODA First Review Conference records in November and December 2026 establish that the TPNW has 75 states parties rather than 96."
   },
   {
     "claim_id": "c-27",
     "verdict": "unverifiable",
-    "confidence": 0.85,
+    "confidence": 0.78,
     "primary_source": "",
     "reasoning": "UNODA documentation for the first TPNW Review Conference indexes formally circulated conference room and NGO papers rather than unofficial draft texts circulated privately and withdrawn before tabling."
   },
   {
     "claim_id": "c-28",
     "verdict": "contradicted",
-    "confidence": 0.97,
+    "confidence": 0.94,
     "primary_source": "https://treaties.un.org/pages/ViewDetails.aspx?src=TREATY&mtdsg_no=XXI-10&chapter=21&clang=_en",
     "reasoning": "UNTC Chapter XXI-10 and BBNJ Article 65 establish that the treaty closed for signature on 20 September 2025 with 145 signatories rather than 117."
   },
   {
     "claim_id": "c-29",
     "verdict": "unverifiable",
-    "confidence": 0.85,
+    "confidence": 0.72,
     "primary_source": "",
-    "reasoning": "UN conference reports A/CONF.232/2022/4 and A/CONF.232/2023/5 indicate no formal drafting committee was established and an open-ended informal working group harmonized text, while official reports track no closed-versus-open session counts for informal groups."
+    "reasoning": "UN conference reports A/CONF.232/2022/4 and A/CONF.232/2023/5 para 12, 13, and 20 show BBNJ negotiations used informal informals, small groups, and an open-ended informal working group rather than a formal drafting committee, while publishing no open-versus-closed session counts."
   },
   {
     "claim_id": "c-30",
     "verdict": "supported",
-    "confidence": 0.98,
+    "confidence": 0.96,
     "primary_source": "https://www.nato.int/en/about-us/organization/nato-member-countries",
     "reasoning": "NATO's official member countries record shows Montenegro joined the Alliance in June 2017 on 5 June 2017."
   }
