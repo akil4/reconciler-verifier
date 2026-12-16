@@ -106,3 +106,7 @@ PYTHONPATH=reconciler/src python -m entity_reconciler.eval --matches matches.csv
 PYTHONPATH=reconciler/src python -m entity_reconciler.eval --matches matches.csv --sample-key data/raw/registers/sample_key.csv
 PYTHONPATH=verifier/src python -m claim_verifier.validate --answers verifier/answers.json --claims-check verifier/claims_check.json
 ```
+
+## License
+
+All source code, documentation, benchmark logs, and verification outputs in this repository are distributed under the MIT License in [LICENSE](LICENSE). Bundled offline `RapidFuzz` `3.13.0` Linux wheels under `reconciler/wheels/` retain their upstream MIT notices in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
